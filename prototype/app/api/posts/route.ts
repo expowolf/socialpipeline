@@ -5,59 +5,90 @@ import { store, type Post } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
+interface Body {
+  draft: Draft;
+  platforms: string[];
+  scheduledAt?: string | null;
+  asDraft?: boolean; // save without publishing or scheduling
+}
+
+/** Checks the body; returns an error message or the resolved schedule time. */
+function check(b: Body): string | { when: string | null } {
+  if (!b?.draft || !Array.isArray(b.draft.media) || !Array.isArray(b.platforms)) return "Bad request";
+  const when = b.scheduledAt ? new Date(b.scheduledAt) : null;
+  if (when && isNaN(+when)) return "Invalid date";
+  if (b.asDraft) return { when: when?.toISOString() ?? null }; // drafts may be incomplete
+  if (!b.platforms.length) return "Pick at least one platform";
+  const errors = b.platforms.flatMap((id) => {
+    const p = platformById(id);
+    return (p ? validate(p, b.draft) : ["Unknown platform"]).map((e) => `${p?.name ?? id}: ${e}`);
+  });
+  if (errors.length) return errors.join("; ");
+  if (when && when.getTime() < Date.now() - 60_000) return "That time is in the past";
+  return { when: when?.toISOString() ?? null };
+}
+
+async function publishNow(post: Post) {
+  const results = await publishPost(post);
+  const status = statusFrom(results);
+  await store.finish(post.id, status, results);
+  return { ...post, results, status };
+}
+
+export async function GET(req: Request) {
+  const id = new URL(req.url).searchParams.get("id");
+  if (id) {
+    const post = await store.get(id);
+    return post ? NextResponse.json(post) : bad("Not found", 404);
+  }
   return NextResponse.json(await store.list());
 }
 
-// Create a post: publish now, or schedule if scheduledAt is given.
+// Create: draft, scheduled, or publish immediately.
 export async function POST(req: Request) {
-  const { draft, platforms, scheduledAt } = (await req.json()) as {
-    draft: Draft;
-    platforms: string[];
-    scheduledAt?: string | null;
-  };
-  if (!draft || !Array.isArray(draft.media)) return NextResponse.json({ error: "Bad request" }, { status: 400 });
-  if (!platforms?.length) return NextResponse.json({ error: "Pick at least one platform" }, { status: 400 });
-
-  // Validate up front so a scheduled post can't fail later for a fixable reason.
-  const errors = platforms.flatMap((id) => {
-    const p = platformById(id);
-    const errs = p ? validate(p, draft) : ["Unknown platform"];
-    return errs.map((e) => `${p?.name ?? id}: ${e}`);
-  });
-  if (errors.length) return NextResponse.json({ error: errors.join("; ") }, { status: 400 });
+  const b = (await req.json()) as Body;
+  const c = check(b);
+  if (typeof c === "string") return bad(c);
 
   const post: Post = {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
-    scheduledAt: null,
-    draft,
-    platforms,
-    status: "scheduled",
+    scheduledAt: c.when,
+    draft: b.draft,
+    platforms: b.platforms,
+    status: b.asDraft ? "draft" : c.when ? "scheduled" : "publishing",
     results: [],
   };
-
-  if (scheduledAt) {
-    const when = new Date(scheduledAt);
-    if (isNaN(+when)) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
-    if (when.getTime() < Date.now() - 60_000) {
-      return NextResponse.json({ error: "That time is in the past" }, { status: 400 });
-    }
-    post.scheduledAt = when.toISOString();
-  } else {
-    post.results = await publishPost(post);
-    post.status = statusFrom(post.results);
-  }
-
-  await store.insert(post);
-  return NextResponse.json(post);
+  await store.insert(post); // saved first, so a crash mid-publish leaves a record
+  return NextResponse.json(post.status === "publishing" ? await publishNow(post) : post);
 }
 
-// Cancel a scheduled post.
+// Edit a draft or a scheduled post (content, platforms, time), or turn it into
+// a draft / scheduled post / immediate publish.
+export async function PATCH(req: Request) {
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return bad("Missing id");
+  const b = (await req.json()) as Body;
+  const c = check(b);
+  if (typeof c === "string") return bad(c);
+
+  const status = b.asDraft ? "draft" : c.when ? "scheduled" : "publishing";
+  const post = await store.update(
+    id,
+    { draft: b.draft, platforms: b.platforms, scheduledAt: c.when, status, results: [] },
+    ["draft", "scheduled"] // can't edit something already sent or sending
+  );
+  if (!post) return bad("Only drafts and scheduled posts can be edited", 409);
+  return NextResponse.json(status === "publishing" ? await publishNow(post) : post);
+}
+
+// Scheduled -> cancelled. Draft -> deleted.
 export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
-  const found = id ? await store.cancel(id) : false;
-  return found
-    ? NextResponse.json({ ok: true })
-    : NextResponse.json({ error: "Not found or already published" }, { status: 404 });
+  if (!id) return bad("Missing id");
+  if (await store.removeDraft(id)) return NextResponse.json({ ok: true, deleted: true });
+  if (await store.cancel(id)) return NextResponse.json({ ok: true, cancelled: true });
+  return bad("Only drafts and scheduled posts can be removed", 404);
 }

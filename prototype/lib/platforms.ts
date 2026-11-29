@@ -24,19 +24,18 @@ export interface Platform {
   mediaRequired: boolean;
   maxImages: number; // 0 = no photos
   maxVideos: number; // 0 = no videos
-  live: boolean; // true = really posts; false = simulated until API approval
 }
 
 export const PLATFORMS: Platform[] = [
-  { id: "instagram", name: "Instagram", short: "IG", color: "#E1306C", maxChars: 2200, mediaRequired: true, maxImages: 10, maxVideos: 1, live: false },
-  { id: "tiktok", name: "TikTok", short: "TT", color: "#111111", maxChars: 2200, mediaRequired: true, maxImages: 0, maxVideos: 1, live: false },
-  { id: "youtube", name: "YouTube Shorts", short: "YT", color: "#FF0000", maxChars: 100, mediaRequired: true, maxImages: 0, maxVideos: 1, live: false },
-  { id: "x", name: "X", short: "X", color: "#000000", maxChars: 280, mediaRequired: false, maxImages: 4, maxVideos: 1, live: false },
-  { id: "threads", name: "Threads", short: "TH", color: "#333333", maxChars: 500, mediaRequired: false, maxImages: 10, maxVideos: 1, live: false },
-  { id: "facebook", name: "Facebook Page", short: "FB", color: "#1877F2", maxChars: 63206, mediaRequired: false, maxImages: 10, maxVideos: 1, live: false },
-  { id: "linkedin", name: "LinkedIn", short: "IN", color: "#0A66C2", maxChars: 3000, mediaRequired: false, maxImages: 9, maxVideos: 1, live: false },
-  { id: "pinterest", name: "Pinterest", short: "PI", color: "#E60023", maxChars: 500, mediaRequired: true, maxImages: 1, maxVideos: 1, live: false },
-  { id: "bluesky", name: "Bluesky", short: "BS", color: "#1185FE", maxChars: 300, mediaRequired: false, maxImages: 4, maxVideos: 0, live: true },
+  { id: "instagram", name: "Instagram", short: "IG", color: "#E1306C", maxChars: 2200, mediaRequired: true, maxImages: 10, maxVideos: 1 },
+  { id: "tiktok", name: "TikTok", short: "TT", color: "#111111", maxChars: 2200, mediaRequired: true, maxImages: 0, maxVideos: 1 },
+  { id: "youtube", name: "YouTube Shorts", short: "YT", color: "#FF0000", maxChars: 100, mediaRequired: true, maxImages: 0, maxVideos: 1 },
+  { id: "x", name: "X", short: "X", color: "#000000", maxChars: 280, mediaRequired: false, maxImages: 4, maxVideos: 1 },
+  { id: "threads", name: "Threads", short: "TH", color: "#333333", maxChars: 500, mediaRequired: false, maxImages: 10, maxVideos: 1 },
+  { id: "facebook", name: "Facebook Page", short: "FB", color: "#1877F2", maxChars: 63206, mediaRequired: false, maxImages: 10, maxVideos: 1 },
+  { id: "linkedin", name: "LinkedIn", short: "IN", color: "#0A66C2", maxChars: 3000, mediaRequired: false, maxImages: 9, maxVideos: 1 },
+  { id: "pinterest", name: "Pinterest", short: "PI", color: "#E60023", maxChars: 500, mediaRequired: true, maxImages: 1, maxVideos: 1 },
+  { id: "bluesky", name: "Bluesky", short: "BS", color: "#1185FE", maxChars: 300, mediaRequired: false, maxImages: 4, maxVideos: 0 },
 ];
 
 export const platformById = (id: string) => PLATFORMS.find((p) => p.id === id);

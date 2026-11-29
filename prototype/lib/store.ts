@@ -7,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { PublishResult } from "./adapters";
 import type { Draft } from "./platforms";
 
-export type PostStatus = "scheduled" | "publishing" | "published" | "partial" | "failed" | "cancelled";
+export type PostStatus = "draft" | "scheduled" | "publishing" | "published" | "partial" | "failed" | "cancelled";
 
 export interface Post {
   id: string;
@@ -21,6 +21,11 @@ export interface Post {
 
 export interface Store {
   list(): Promise<Post[]>;
+  get(id: string): Promise<Post | null>;
+  /** Update only if the post's status is one of `onlyIf`; returns the new post or null. */
+  update(id: string, fields: Partial<Omit<Post, "id" | "createdAt">>, onlyIf: PostStatus[]): Promise<Post | null>;
+  /** Hard-delete, only drafts. Returns false if it wasn't a draft. */
+  removeDraft(id: string): Promise<boolean>;
   insert(p: Post): Promise<void>;
   /** Atomically flip due "scheduled" posts to "publishing" and return them. */
   claimDue(now: Date): Promise<Post[]>;
@@ -50,6 +55,25 @@ function supabaseStore(url: string, key: string): Store {
     async list() {
       const rows = check(await db.from("posts").select("*").order("created_at", { ascending: false }).limit(500));
       return (rows as Row[]).map(fromRow);
+    },
+    async get(id) {
+      const rows = check(await db.from("posts").select("*").eq("id", id).limit(1));
+      return (rows as Row[])[0] ? fromRow((rows as Row[])[0]) : null;
+    },
+    async update(id, f, onlyIf) {
+      const patch: Partial<Row> = {};
+      if (f.scheduledAt !== undefined) patch.scheduled_at = f.scheduledAt;
+      if (f.draft) patch.draft = f.draft;
+      if (f.platforms) patch.platforms = f.platforms;
+      if (f.status) patch.status = f.status;
+      if (f.results) patch.results = f.results;
+      // The status filter makes this atomic: an edit can't race the scheduler.
+      const rows = check(await db.from("posts").update(patch).eq("id", id).in("status", onlyIf).select("*"));
+      return (rows as Row[])[0] ? fromRow((rows as Row[])[0]) : null;
+    },
+    async removeDraft(id) {
+      const rows = check(await db.from("posts").delete().eq("id", id).eq("status", "draft").select("id"));
+      return (rows as unknown[]).length > 0;
     },
     async insert(p) {
       check(await db.from("posts").insert({
@@ -88,6 +112,23 @@ function fileStore(): Store {
   };
   return {
     list: read,
+    async get(id) { return (await read()).find((p) => p.id === id) ?? null; },
+    async update(id, f, onlyIf) {
+      const all = await read();
+      const p = all.find((x) => x.id === id);
+      if (!p || !onlyIf.includes(p.status)) return null;
+      Object.assign(p, Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)));
+      await write(all);
+      return p;
+    },
+    async removeDraft(id) {
+      const all = await read();
+      const i = all.findIndex((p) => p.id === id && p.status === "draft");
+      if (i < 0) return false;
+      all.splice(i, 1);
+      await write(all);
+      return true;
+    },
     async insert(p) { const all = await read(); all.unshift(p); await write(all); },
     async claimDue(now) {
       const all = await read();

@@ -3,15 +3,21 @@
 Write a post once, see right away whether each platform will accept it, then post to all of them in one click.
 
 ## What works
-- **Create screen:** a nav bar, then:
-  - a drag-and-drop **uploader** for photos and video from your computer, with progress bars and previews
-  - a **caption** box, with an optional "customize per platform" caption for each platform
-  - a **checklist of platforms**, with a live OK or error for each one (for example "Videos only" on TikTok, or "312/300 characters" on Bluesky)
-  - a **Post now / Schedule** switch, with a date picker and a time box
-- **Calendar screen:** a month view of every post, color-coded by status. Click a day to see its posts, with thumbnails and per-platform results, and cancel any that are still scheduled.
-- **Bluesky posts for real** (text, links and up to 4 photos under 1 MB each). Every other platform is **simulated** until it's approved or a unified API key is added.
-- **Storage:** Supabase (posts in Postgres, files in Storage) when its keys are set. Otherwise posts go in `data/posts.json` and files in `data/uploads/`.
-- **UI:** shadcn/ui (Base UI) + Tailwind v4. 21st.dev's registry needs an account login; swap in its community components later if you want.
+- **Appsmith-style UI:** a left sidebar (a top bar on phones), Appsmith's orange `#E15615` and slate grays, 4px corners, and dense 14px text. The colors come from Appsmith's design tokens (`ads/src/__theme__/default`). The font is Inter instead of Appsmith's PT Root UI, which has a restrictive license.
+- **Create screen:** drag-and-drop photo or video upload with progress, a caption with optional captions per platform, a platform checklist with live checks, and Post now / Schedule. Plus **Save draft**.
+- **Posts page:** a table of every post, with tabs (All / Drafts / Scheduled / Published / Failed), caption search, and actions on each row:
+  - **Edit:** drafts and scheduled posts, including the content, platforms and time
+  - **Duplicate:** any post, as a new one
+  - **Cancel:** a scheduled post
+  - **Delete:** a draft
+- **Calendar:** a month view by status. Click a day to see its posts, with the same Edit / Duplicate / Cancel actions.
+- **Real posting via [Upload-Post](https://docs.upload-post.com):** once `UPLOAD_POST_API_KEY` and `UPLOAD_POST_USER` are set, every platform posts for real.
+  - All of a post's platforms go out in **one batched request**, using `/api/upload` (video), `/api/upload_photos` or `/api/upload_text`.
+  - Captions per platform are sent as `<platform>_title`.
+  - An `Idempotency-Key` header stops a retry from posting twice.
+  - Without the key, platforms are simulated. The sidebar shows how many platforms are live.
+- **Bluesky direct** (optional): if `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` are set, Bluesky posts through its own API instead of Upload-Post.
+- **Storage:** Supabase (posts in Postgres, files in Storage) when its keys are set. Otherwise a local `data/` folder.
 
 ## Run it
 ```bash
@@ -36,12 +42,14 @@ Never use your main Bluesky password here.
 - `app/page.tsx`: the editor screen.
 
 ## Next steps (Benchmarks 2–3)
-1. A unified API adapter (Upload-Post free tier) so X, Instagram, TikTok and the others post for real.
+1. Sign up for Upload-Post, create a Profile, connect your social accounts, then set `UPLOAD_POST_API_KEY` and `UPLOAD_POST_USER`.
 2. Deploy to Vercel. Add the Supabase keys and `CRON_SECRET` as environment variables, then point a cron service at `/api/cron` every minute.
    Vercel's free plan only runs its own cron jobs once a day, so use cron-job.org (free), or Vercel Pro.
 3. Logins, so other creators can connect their own accounts.
 
 ## Known issues
+- The Upload-Post adapter was tested against a mock server that copies its documented request and response format, not with a real key yet.
+- If Upload-Post takes over 59 seconds (large videos), it finishes in the background. The post is then marked sent, with a `pending` request id, and its final status isn't checked yet.
 - The Supabase upload path hasn't been tested against a real project yet. The local path has been tested in a browser.
 - Supabase's free plan caps files at 50 MB (`MAX_UPLOAD_MB`). Long 4K videos will need Pro or compression.
 - `npm audit` flags `zod`, a library that Bluesky's official SDK depends on (even the latest SDK).

@@ -5,7 +5,7 @@ create table if not exists public.posts (
   scheduled_at timestamptz,                         -- null = posted immediately
   draft        jsonb not null,                      -- { text, mediaKind, mediaUrl }
   platforms    text[] not null,
-  status       text not null check (status in ('scheduled','publishing','published','partial','failed','cancelled')),
+  status       text not null check (status in ('draft','scheduled','publishing','published','partial','failed','cancelled')),
   results      jsonb not null default '[]'::jsonb
 );
 
@@ -22,3 +22,8 @@ alter table public.posts enable row level security;
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('media', 'media', true, 52428800)
 on conflict (id) do nothing;
+
+-- MIGRATION for a table created before drafts existed (safe to re-run):
+alter table public.posts drop constraint if exists posts_status_check;
+alter table public.posts add constraint posts_status_check
+  check (status in ('draft','scheduled','publishing','published','partial','failed','cancelled'));

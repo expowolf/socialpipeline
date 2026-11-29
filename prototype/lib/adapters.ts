@@ -3,6 +3,7 @@
 import { AtpAgent, RichText } from "@atproto/api";
 import { loadMedia } from "./media";
 import type { MediaItem } from "./platforms";
+import { publishViaUploadPost, uploadPostConfigured } from "./uploadpost";
 
 export interface PublishResult {
   platform: string;
@@ -10,6 +11,7 @@ export interface PublishResult {
   url?: string;
   error?: string;
   simulated?: boolean;
+  pending?: string; // Upload-Post request_id still processing in the background
 }
 
 export interface Outgoing {
@@ -50,12 +52,39 @@ const simulated: Adapter = async () => {
   return { ok: true, simulated: true };
 };
 
-const ADAPTERS: Record<string, Adapter> = { bluesky };
+const blueskyDirect = () => !!(process.env.BLUESKY_HANDLE && process.env.BLUESKY_APP_PASSWORD);
 
-export async function publish(platform: string, o: Outgoing): Promise<PublishResult> {
+/** How each platform will be published right now. */
+export function routeFor(platform: string): "direct" | "uploadpost" | "simulated" {
+  if (platform === "bluesky" && blueskyDirect()) return "direct";
+  if (uploadPostConfigured()) return "uploadpost";
+  return "simulated";
+}
+
+async function run(platform: string, adapter: Adapter, o: Outgoing): Promise<PublishResult> {
   try {
-    return { platform, ...(await (ADAPTERS[platform] ?? simulated)(o)) };
+    return { platform, ...(await adapter(o)) };
   } catch (e: any) {
     return { platform, ok: false, error: e?.message ?? String(e) };
   }
+}
+
+/**
+ * Publish one post to several platforms. Platforms routed to Upload-Post go
+ * out in a single batched request; others use their own adapter.
+ */
+export async function publishAll(
+  items: { platform: string; caption: string }[],
+  media: MediaItem[],
+  idempotencyKey: string
+): Promise<PublishResult[]> {
+  const viaUP = items.filter((i) => routeFor(i.platform) === "uploadpost");
+  const rest = items.filter((i) => !viaUP.includes(i));
+  const [batched, singles] = await Promise.all([
+    viaUP.length ? publishViaUploadPost(viaUP, media, idempotencyKey) : Promise.resolve([]),
+    Promise.all(rest.map((i) => run(i.platform, routeFor(i.platform) === "direct" ? bluesky : simulated, { caption: i.caption, media }))),
+  ]);
+  // Keep the caller's platform order.
+  const all = [...batched, ...singles];
+  return items.map((i) => all.find((r) => r.platform === i.platform)!);
 }

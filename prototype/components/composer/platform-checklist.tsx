@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { PlatformBadge } from "@/components/platform-badge";
 import { PLATFORMS, validate, type Draft } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
+import { useConfig } from "@/components/use-config";
 
 export function PlatformChecklist({
   draft,
@@ -18,6 +19,7 @@ export function PlatformChecklist({
   const toggle = (id: string, on: boolean) =>
     setSelected(on ? [...selected, id] : selected.filter((x) => x !== id));
   const all = selected.length === PLATFORMS.length;
+  const cfg = useConfig();
 
   return (
     <div className="space-y-1">
@@ -33,13 +35,15 @@ export function PlatformChecklist({
             key={p.id}
             className={cn(
               "flex cursor-pointer items-center gap-3 rounded-lg border px-2 py-2 transition-colors",
-              on ? "border-primary/30 bg-primary/5" : "border-transparent hover:bg-muted/60"
+              on ? "border-primary/30 bg-accent/60" : "border-transparent hover:bg-muted/60"
             )}
           >
             <Checkbox checked={on} onCheckedChange={(c) => toggle(p.id, !!c)} />
             <PlatformBadge id={p.id} />
             <span className="flex-1 text-sm font-medium">{p.name}</span>
-            {!p.live && <Badge variant="outline" className="text-[10px]">simulated</Badge>}
+            {cfg && (cfg.routes[p.id] === "simulated"
+              ? <Badge variant="outline" className="text-[10px] text-muted-foreground">simulated</Badge>
+              : <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700">live</Badge>)}
             {on &&
               (errs.length ? (
                 <span title={errs.join(" · ")} className="flex items-center gap-1 text-xs text-destructive">
