@@ -3,7 +3,9 @@
 Write a post once, see right away whether each platform will accept it, then post to all of them in one click.
 
 ## What works
-- **Appsmith-style UI:** a left sidebar (a top bar on phones), Appsmith's orange `#E15615` and slate grays, 4px corners, and dense 14px text. The colors come from Appsmith's design tokens (`ads/src/__theme__/default`). The font is Inter instead of Appsmith's PT Root UI, which has a restrictive license.
+- **Brand:** the SP monogram logo from `docs/logo-sketch.jpg`, in three lockups in `components/logo.tsx` (the boxed mark, the horizontal logo in the sidebar, and the stacked "S-ocial / P-ipeline" on empty screens). It's set in **The Heritage Legacy**. Put the licensed `.woff2` file in `public/fonts/` (see the README there). Until then it uses Great Vibes.
+- **Hazy palette:** dusk violet `#6E5FA8` as the main color, ink-plum text `#2E2A3D`, a mist background with soft lavender, rose, blue and peach glows, frosted sidebar and cards, and plum-tinted grays. All text and status labels meet WCAG AA contrast (at least 4.5:1).
+- **Layout (from Appsmith):** a left sidebar (a top bar on phones), dense 14px text and an Appsmith-style table. The text font is Inter.
 - **Create screen:** drag-and-drop photo or video upload with progress, a caption with optional captions per platform, a platform checklist with live checks, and Post now / Schedule. Plus **Save draft**.
 - **Posts page:** a table of every post, with tabs (All / Drafts / Scheduled / Published / Failed), caption search, and actions on each row:
   - **Edit:** drafts and scheduled posts, including the content, platforms and time

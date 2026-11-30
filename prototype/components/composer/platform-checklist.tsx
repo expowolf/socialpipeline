@@ -43,7 +43,7 @@ export function PlatformChecklist({
             <span className="flex-1 text-sm font-medium">{p.name}</span>
             {cfg && (cfg.routes[p.id] === "simulated"
               ? <Badge variant="outline" className="text-[10px] text-muted-foreground">simulated</Badge>
-              : <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700">live</Badge>)}
+              : <Badge variant="outline" className="border-[#CFE3D6] bg-[#E4F0E8] text-[10px] text-[#3D7353]">live</Badge>)}
             {on &&
               (errs.length ? (
                 <span title={errs.join(" · ")} className="flex items-center gap-1 text-xs text-destructive">
@@ -51,7 +51,7 @@ export function PlatformChecklist({
                   <span className="hidden max-w-36 truncate sm:inline">{errs[0]}</span>
                 </span>
               ) : (
-                <CheckCircle2 className="size-4 text-emerald-600" />
+                <CheckCircle2 className="size-4 text-[#3D7353]" />
               ))}
           </label>
         );

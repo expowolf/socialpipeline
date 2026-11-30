@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/app-shell";
 import { PlatformBadge } from "@/components/platform-badge";
 import { PostThumb } from "@/components/post-thumb";
 import { PostActions } from "@/components/post-actions";
+import { LogoStacked } from "@/components/logo";
 import { usePosts } from "@/components/use-posts";
 import { platformById } from "@/lib/platforms";
 import { STATUS } from "@/lib/status";
@@ -48,7 +49,7 @@ export default function PostsPage() {
         actions={<Button render={<Link href="/" />}><Plus className="size-4" />New post</Button>}
       />
 
-      <div className="rounded-md border bg-white">
+      <div className="rounded-xl border bg-white/80 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center gap-3 border-b px-3 py-2">
           <div className="flex gap-1 overflow-x-auto">
             {TABS.map((t) => {
@@ -72,7 +73,7 @@ export default function PostsPage() {
         {/* Desktop table */}
         <table className="hidden w-full text-[13px] md:table">
           <thead>
-            <tr className="border-b bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+            <tr className="border-b bg-slate-50/70 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
               <th className="px-3 py-2 font-medium">Post</th>
               <th className="px-3 py-2 font-medium">Platforms</th>
               <th className="px-3 py-2 font-medium">Status</th>
@@ -131,8 +132,9 @@ export default function PostsPage() {
         </ul>
 
         {posts && !rows.length && (
-          <div className="px-3 py-14 text-center text-[13px] text-muted-foreground">
-            {q ? "No posts match your search." : "Nothing here yet."}
+          <div className="flex flex-col items-center gap-3 px-3 py-12 text-center text-[13px] text-muted-foreground">
+            {!q && <LogoStacked size={84} className="opacity-80" />}
+            {q ? "No posts match your search." : "Nothing here yet. Create your first post."}
           </div>
         )}
         {!posts && <div className="px-3 py-14 text-center text-[13px] text-muted-foreground">Loading…</div>}

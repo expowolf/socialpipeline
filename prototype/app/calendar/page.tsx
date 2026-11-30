@@ -49,7 +49,7 @@ export default function CalendarPage() {
         actions={<Button render={<Link href="/" />}><Plus className="size-4" />New post</Button>}
       />
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <div className="rounded-md border bg-white">
+        <div className="overflow-hidden rounded-xl border bg-white/80 shadow-sm backdrop-blur">
           <div className="flex items-center gap-2 border-b px-3 py-2">
             <span className="flex-1 text-[15px] font-semibold text-slate-900">
               {month.toLocaleString(undefined, { month: "long", year: "numeric" })}
@@ -72,7 +72,7 @@ export default function CalendarPage() {
                     "flex min-h-16 flex-col gap-1 border-b border-r p-1 text-left transition-colors hover:bg-slate-50 sm:min-h-24 sm:p-1.5",
                     i % 7 === 6 && "border-r-0", i >= 35 && "border-b-0",
                     d.getMonth() !== month.getMonth() && "bg-slate-50/60 text-slate-400",
-                    k === picked && "bg-accent/50 ring-2 ring-inset ring-primary"
+                    k === picked && "bg-accent/60 ring-2 ring-inset ring-primary/60"
                   )}>
                   <span className={cn("grid size-6 place-items-center rounded-full text-xs", isToday && "bg-primary font-semibold text-white")}>{d.getDate()}</span>
                   {list.slice(0, 2).map((p) => (
@@ -92,7 +92,7 @@ export default function CalendarPage() {
           </div>
         </div>
 
-        <div className="rounded-md border bg-white lg:sticky lg:top-6 lg:self-start">
+        <div className="rounded-xl border bg-white/80 shadow-sm backdrop-blur lg:sticky lg:top-6 lg:self-start">
           <div className="border-b px-3 py-2.5 text-[14px] font-semibold text-slate-900">
             {pickedDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
           </div>
