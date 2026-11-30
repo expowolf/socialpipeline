@@ -1,4 +1,4 @@
-import { Film, Type } from "lucide-react";
+import { Film, Image as ImageIcon, Type } from "lucide-react";
 import type { Post } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +8,8 @@ export function PostThumb({ post, className }: { post: Post; className?: string 
     <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded border bg-slate-100", className)}>
       {!m ? (
         <Type className="size-4 text-slate-400" />
+      ) : !m.url ? (
+        m.kind === "video" ? <Film className="size-4 text-slate-400" /> : <ImageIcon className="size-4 text-slate-400" />
       ) : m.kind === "image" ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={m.url} alt="" className="size-full object-cover" />

@@ -46,7 +46,7 @@ export default function CalendarPage() {
       <PageHeader
         title="Calendar"
         description={`${upcoming} post${upcoming === 1 ? "" : "s"} scheduled`}
-        actions={<Button render={<Link href="/" />}><Plus className="size-4" />New post</Button>}
+        actions={<Button render={<Link href="/create" />}><Plus className="size-4" />New post</Button>}
       />
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="overflow-hidden rounded-xl border bg-white/80 shadow-sm backdrop-blur">

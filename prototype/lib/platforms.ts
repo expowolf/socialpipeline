@@ -19,7 +19,7 @@ export interface Platform {
   id: string;
   name: string;
   short: string; // 2-letter badge
-  color: string; // badge background
+  color: string; // chart/legend color (badges use the real logos)
   maxChars: number;
   mediaRequired: boolean;
   maxImages: number; // 0 = no photos
@@ -28,10 +28,10 @@ export interface Platform {
 
 export const PLATFORMS: Platform[] = [
   { id: "instagram", name: "Instagram", short: "IG", color: "#E1306C", maxChars: 2200, mediaRequired: true, maxImages: 10, maxVideos: 1 },
-  { id: "tiktok", name: "TikTok", short: "TT", color: "#111111", maxChars: 2200, mediaRequired: true, maxImages: 0, maxVideos: 1 },
+  { id: "tiktok", name: "TikTok", short: "TT", color: "#25F4EE", maxChars: 2200, mediaRequired: true, maxImages: 0, maxVideos: 1 },
   { id: "youtube", name: "YouTube Shorts", short: "YT", color: "#FF0000", maxChars: 100, mediaRequired: true, maxImages: 0, maxVideos: 1 },
-  { id: "x", name: "X", short: "X", color: "#000000", maxChars: 280, mediaRequired: false, maxImages: 4, maxVideos: 1 },
-  { id: "threads", name: "Threads", short: "TH", color: "#333333", maxChars: 500, mediaRequired: false, maxImages: 10, maxVideos: 1 },
+  { id: "x", name: "X", short: "X", color: "#2e2a3d", maxChars: 280, mediaRequired: false, maxImages: 4, maxVideos: 1 },
+  { id: "threads", name: "Threads", short: "TH", color: "#8a8399", maxChars: 500, mediaRequired: false, maxImages: 10, maxVideos: 1 },
   { id: "facebook", name: "Facebook Page", short: "FB", color: "#1877F2", maxChars: 63206, mediaRequired: false, maxImages: 10, maxVideos: 1 },
   { id: "linkedin", name: "LinkedIn", short: "IN", color: "#0A66C2", maxChars: 3000, mediaRequired: false, maxImages: 9, maxVideos: 1 },
   { id: "pinterest", name: "Pinterest", short: "PI", color: "#E60023", maxChars: 500, mediaRequired: true, maxImages: 1, maxVideos: 1 },

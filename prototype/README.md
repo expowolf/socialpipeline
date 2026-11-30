@@ -12,7 +12,15 @@ Write a post once, see right away whether each platform will accept it, then pos
 
   The SP monogram is a hand-drawn vector (no font has an S that loops into a P). The lettering is matched to the pencil: Sacramento for the cursive and Antonio Thin for the capitals. If `public/fonts/TheHeritageLegacy.woff2` is added, the cursive switches to it.
 - **Hazy palette:** dusk violet `#6E5FA8` as the main color, ink-plum text `#2E2A3D`, a mist background with soft lavender, rose, blue and peach glows, frosted sidebar and cards, and plum-tinted grays. All text and status labels meet WCAG AA contrast (at least 4.5:1).
-- **Layout (from Appsmith):** a left sidebar (a top bar on phones), dense 14px text and an Appsmith-style table. The text font is Inter.
+- **App frame:** a shadcn sidebar adapted from the App1 dashboard. It collapses to icons (or a slide-out sheet on phones), shows a draft count, and its header has breadcrumbs, search, and a bell that lights up when posts fail.
+- **Overview (`/`):** App1-style stat cards (Scheduled, Published this month, Delivery success, Drafts), a planned-vs-published chart over 8 weeks, Up next with weekly-goal progress, and Recent activity.
+- **Insights (`/insights`):** a bento grid adapted from the Finance Bento component (by vasnev.art) and rebuilt in typed React with posting data:
+  - publishing stream by media type
+  - platform-mix gauge
+  - delivery success, queue runway, up next and weekly goal
+  - weekday cadence, platform health and media mix
+- **Platform logos:** real logos from Simple Icons (CC0). LinkedIn's "in" mark is drawn in code, because Simple Icons removed it.
+- Dashboard numbers come from your own posts. Views and likes aren't connected yet. Run `npm run seed:sample` to fill the local store with sample posts for testing; it never touches Supabase.
 - **Create screen:** drag-and-drop photo or video upload with progress, a caption with optional captions per platform, a platform checklist with live checks, and Post now / Schedule. Plus **Save draft**.
 - **Posts page:** a table of every post, with tabs (All / Drafts / Scheduled / Published / Failed), caption search, and actions on each row:
   - **Edit:** drafts and scheduled posts, including the content, platforms and time
@@ -46,7 +54,7 @@ Never use your main Bluesky password here.
 - `app/api/posts`: create (post now or schedule), list and cancel.
 - `app/api/cron`: publishes due posts. The open page calls it every 30 seconds; on Vercel, a cron service calls it.
 - `app/api/uploads`: gives the browser a place to upload each file. With Supabase, files go straight from the browser to Storage, which avoids Vercel's ~4.5 MB request limit.
-- `components/composer/*`: the Create screen pieces. `app/calendar/page.tsx`: the calendar.
+- `app/create/page.tsx` + `components/composer/*`: the Create screen. `app/calendar/page.tsx`: the calendar.
 - `supabase/schema.sql`: run once in the Supabase SQL Editor. It creates the `posts` table and the public `media` storage bucket.
 - `app/page.tsx`: the editor screen.
 

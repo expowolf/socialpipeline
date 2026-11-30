@@ -1,166 +1,166 @@
 "use client";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarClock, FileText, Loader2, Send } from "lucide-react";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+// Overview dashboard, adapted from the App1 component for SocialPipeline.
+import { useMemo } from "react";
+import Link from "next/link";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { CalendarClock, CheckCircle2, FileText, Plus, Send } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/app-shell";
-import { MediaDropzone, type UploadingItem } from "@/components/composer/media-dropzone";
-import { PlatformChecklist } from "@/components/composer/platform-checklist";
-import { CaptionEditor } from "@/components/composer/caption-editor";
-import { SchedulePicker, scheduleToDate, type Schedule } from "@/components/composer/schedule-picker";
-import { platformById, validate, type Draft, type MediaItem } from "@/lib/platforms";
-import type { Post } from "@/lib/store";
+import { PlatformBadge } from "@/components/platform-badge";
+import { PostThumb } from "@/components/post-thumb";
+import { usePosts } from "@/components/use-posts";
+import { WEEKLY_GOAL, postTime, summarize, timeAgo } from "@/lib/analytics";
+import { platformById } from "@/lib/platforms";
 
-const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const chartConfig = {
+  planned: { label: "Planned", color: "var(--chart-3)" },
+  published: { label: "Published", color: "var(--chart-1)" },
+} satisfies ChartConfig;
 
-function defaultSchedule(): Schedule {
-  const d = new Date(Date.now() + 60 * 60_000); // an hour from now
-  return { mode: "now", date: d, time: hhmm(d) };
-}
+const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 
-function Composer() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const editId = params.get("edit");
-  const fromId = editId ?? params.get("duplicate");
+export default function OverviewPage() {
+  const { posts } = usePosts();
+  const s = useMemo(() => (posts ? summarize(posts) : null), [posts]);
 
-  const [uploads, setUploads] = useState<UploadingItem[]>([]);
-  const [text, setText] = useState<Pick<Draft, "caption" | "captions">>({ caption: "" });
-  const [selected, setSelected] = useState<string[]>(["instagram", "tiktok"]);
-  const [schedule, setSchedule] = useState<Schedule>(defaultSchedule);
-  const [busy, setBusy] = useState<null | "draft" | "submit">(null);
-  const [loading, setLoading] = useState(!!fromId);
-
-  // Load a post to edit or duplicate.
-  useEffect(() => {
-    if (!fromId) return;
-    fetch(`/api/posts?id=${fromId}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Post not found"))))
-      .then((p: Post) => {
-        setUploads(p.draft.media.map((m) => ({ ...m, key: crypto.randomUUID(), preview: m.url, progress: 100, status: "done" })));
-        setText({ caption: p.draft.caption, captions: p.draft.captions });
-        setSelected(p.platforms);
-        if (editId && p.scheduledAt) {
-          const d = new Date(p.scheduledAt);
-          setSchedule({ mode: "later", date: d, time: hhmm(d) });
-        }
-        if (editId && !["draft", "scheduled"].includes(p.status)) {
-          toast.info("That post was already sent, so this is a copy.");
-          router.replace(`/?duplicate=${p.id}`);
-        }
-      })
-      .catch((e) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [fromId, editId, router]);
-
-  const draft: Draft = useMemo(
-    () => ({
-      ...text,
-      media: uploads.map(({ url, kind, name, size, type }) => ({ url: url ?? "", kind, name, size: size ?? 0, type: type ?? "" }) as MediaItem),
-    }),
-    [text, uploads]
-  );
-
-  const uploading = uploads.some((u) => u.status === "uploading");
-  const failedUpload = uploads.some((u) => u.status === "error");
-  const problems = selected.flatMap((id) => validate(platformById(id)!, draft).map((e) => `${platformById(id)!.name}: ${e}`));
-  const when = schedule.mode === "later" ? scheduleToDate(schedule) : null;
-  const inPast = when !== null && when.getTime() < Date.now();
-
-  const uploadBlocker = uploading ? "Waiting for uploads to finish…" : failedUpload ? "Remove the failed upload" : null;
-  const blocker =
-    uploadBlocker ?? (!selected.length ? "Pick at least one platform" : problems[0] ?? (inPast ? "Pick a time in the future" : null));
-
-  async function save(asDraft: boolean) {
-    setBusy(asDraft ? "draft" : "submit");
-    try {
-      const res = await fetch(editId ? `/api/posts?id=${editId}` : "/api/posts", {
-        method: editId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft, platforms: selected, scheduledAt: when?.toISOString() ?? null, asDraft }),
-      });
-      const post = await res.json();
-      if (!res.ok) throw new Error(post.error);
-
-      if (post.status === "draft") toast.success("Draft saved");
-      else if (post.status === "scheduled")
-        toast.success(`Scheduled for ${new Date(post.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`);
-      else {
-        const bad = post.results.filter((r: any) => !r.ok);
-        if (bad.length) toast.error(`Failed on ${bad.map((r: any) => `${platformById(r.platform)?.name}: ${r.error}`).join("; ")}`);
-        else toast.success(`Posted to ${post.results.length} platform${post.results.length > 1 ? "s" : ""}`);
-      }
-      window.dispatchEvent(new Event("posts-changed"));
-      router.push("/posts");
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const title = editId ? "Edit post" : fromId ? "Duplicate post" : "Create post";
-  if (loading) return <div className="grid h-64 place-items-center text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div>;
+  const stats = s && [
+    { label: "Scheduled", value: s.scheduled.length, hint: s.runwayDays ? `Queue covers ${s.runwayDays} day${s.runwayDays === 1 ? "" : "s"}` : "Nothing queued", icon: CalendarClock },
+    { label: "Published this month", value: s.publishedThisMonth, hint: `${s.publishedLastMonth} last month`, icon: Send },
+    { label: "Delivery success", value: pct(s.successRate), hint: `${s.deliveries} platform deliveries`, icon: CheckCircle2 },
+    { label: "Drafts", value: s.drafts, hint: s.drafts ? "Waiting to be finished" : "All caught up", icon: FileText },
+  ];
 
   return (
     <>
       <PageHeader
-        title={title}
-        description="Upload once, write your caption, pick where it goes."
-        actions={
-          <Button variant="outline" onClick={() => save(true)} disabled={!!busy || !!uploadBlocker}>
-            {busy === "draft" ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
-            Save draft
-          </Button>
-        }
+        title="Overview"
+        description="What's queued, what went out, and how it landed."
+        actions={<Button render={<Link href="/create" />}><Plus />New post</Button>}
       />
-      <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-5">
-          <Card>
-            <CardHeader>
-              <CardTitle>Media</CardTitle>
-              <CardDescription>Photos or a video from your computer.</CardDescription>
-            </CardHeader>
-            <CardContent><MediaDropzone items={uploads} setItems={setUploads} /></CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Caption</CardTitle>
-              <CardDescription>What do you want to say with this post?</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CaptionEditor draft={draft} setDraft={(d) => setText({ caption: d.caption, captions: d.captions })} selected={selected} />
-            </CardContent>
-          </Card>
+
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {(stats ?? Array.from({ length: 4 }, () => null)).map((stat, i) =>
+            stat ? (
+              <Card key={stat.label}>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+                  <stat.icon aria-hidden className="size-5 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-semibold tabular-nums">{stat.value}</p>
+                  <p className="text-xs text-muted-foreground">{stat.hint}</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <Skeleton key={i} className="h-32 rounded-xl" />
+            )
+          )}
         </div>
 
-        <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+        <Card>
+          <CardHeader>
+            <CardTitle>Publishing activity</CardTitle>
+            <CardDescription>Posts planned against posts published, last eight weeks</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {s ? (
+              <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
+                <AreaChart data={s.weeks(8)} margin={{ left: 4, right: 4, top: 8 }} accessibilityLayer>
+                  <defs>
+                    <linearGradient id="ovPublished" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--color-published)" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="var(--color-published)" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} />
+                  <YAxis tickLine={false} axisLine={false} width={28} allowDecimals={false} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {/* Series differ by form (dashed vs filled), not only color. */}
+                  <Area dataKey="planned" type="monotone" stroke="var(--color-planned)" strokeDasharray="4 4" fill="none" strokeWidth={2} />
+                  <Area dataKey="published" type="monotone" stroke="var(--color-published)" fill="url(#ovPublished)" strokeWidth={2} />
+                </AreaChart>
+              </ChartContainer>
+            ) : (
+              <Skeleton className="h-64 w-full" />
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Post to</CardTitle>
-              <CardDescription>{selected.length} of 9 selected</CardDescription>
+              <CardTitle>Up next</CardTitle>
+              <CardDescription>
+                {s ? `${s.thisWeek} post${s.thisWeek === 1 ? "" : "s"} this week · goal ${WEEKLY_GOAL}` : "Loading…"}
+              </CardDescription>
             </CardHeader>
-            <CardContent><PlatformChecklist draft={draft} selected={selected} setSelected={setSelected} /></CardContent>
+            <CardContent className="flex flex-col gap-5">
+              {s && (
+                <div className="flex items-center gap-3">
+                  <Progress value={Math.min(100, (s.thisWeek / WEEKLY_GOAL) * 100)} aria-label="Weekly posting goal" className="flex-1" />
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{Math.min(100, Math.round((s.thisWeek / WEEKLY_GOAL) * 100))}%</span>
+                </div>
+              )}
+              {s?.scheduled.slice(0, 4).map((p) => (
+                <Link key={p.id} href={`/create?edit=${p.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60">
+                  <PostThumb post={p} className="size-11" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{p.draft.caption || "Untitled post"}</p>
+                    <div className="mt-1 flex items-center gap-1">
+                      {p.platforms.map((id) => <PlatformBadge key={id} id={id} className="size-[18px] rounded" />)}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <Badge variant="secondary">{timeAgo(postTime(p)!)}</Badge>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {new Date(postTime(p)!).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+              {s && !s.scheduled.length && (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  Nothing scheduled. <Link href="/create" className="font-medium text-primary underline-offset-4 hover:underline">Plan a post</Link>
+                </p>
+              )}
+            </CardContent>
           </Card>
+
           <Card>
-            <CardHeader><CardTitle>When</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <SchedulePicker value={schedule} onChange={setSchedule} />
-              <Button className="h-10 w-full" disabled={!!busy || !!blocker} onClick={() => save(false)}>
-                {busy === "submit" ? <Loader2 className="size-4 animate-spin" /> : schedule.mode === "now" ? <Send className="size-4" /> : <CalendarClock className="size-4" />}
-                {schedule.mode === "now" ? "Post now" : editId ? "Update schedule" : "Schedule post"}
-              </Button>
-              {blocker && <p className="text-center text-xs text-muted-foreground">{blocker}</p>}
+            <CardHeader>
+              <CardTitle>Recent activity</CardTitle>
+              <CardDescription>Latest posts and where they landed</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ol className="flex flex-col gap-4">
+                {s?.activity.map(({ post, good, bad, at }) => (
+                  <li key={post.id} className="flex items-start gap-3">
+                    <PostThumb post={post} className="size-9" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm leading-snug font-medium">{post.draft.caption || "Untitled post"}</p>
+                      <p className="text-sm leading-snug text-muted-foreground">
+                        {good.length > 0 && <>Published to {good.map((id) => platformById(id)?.name).join(", ")}</>}
+                        {good.length > 0 && bad.length > 0 && " · "}
+                        {bad.length > 0 && <span className="text-destructive">failed on {bad.map((id) => platformById(id)?.name).join(", ")}</span>}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{timeAgo(at)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {s && !s.activity.length && <p className="py-4 text-center text-sm text-muted-foreground">Nothing published yet.</p>}
             </CardContent>
           </Card>
         </div>
       </div>
     </>
   );
-}
-
-export default function CreatePage() {
-  return <Suspense><Composer /></Suspense>;
 }

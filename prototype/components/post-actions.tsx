@@ -22,11 +22,11 @@ export function PostActions({ post, onChange }: { post: Post; onChange: () => vo
   return (
     <div className="flex items-center justify-end gap-0.5">
       {editable && (
-        <Button variant="ghost" size="icon" className="size-8" title="Edit" render={<Link href={`/?edit=${post.id}`} />}>
+        <Button variant="ghost" size="icon" className="size-8" title="Edit" render={<Link href={`/create?edit=${post.id}`} />}>
           <Pencil className="size-4" />
         </Button>
       )}
-      <Button variant="ghost" size="icon" className="size-8" title="Duplicate" render={<Link href={`/?duplicate=${post.id}`} />}>
+      <Button variant="ghost" size="icon" className="size-8" title="Duplicate" render={<Link href={`/create?duplicate=${post.id}`} />}>
         <Copy className="size-4" />
       </Button>
       {editable && (

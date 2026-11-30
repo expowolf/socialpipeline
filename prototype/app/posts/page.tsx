@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,8 +30,13 @@ function when(p: Post) {
 }
 
 export default function PostsPage() {
+  return <Suspense><PostsTable /></Suspense>;
+}
+
+function PostsTable() {
   const { posts, reload } = usePosts();
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("all");
+  const initial = useSearchParams().get("tab");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>(TABS.some((t) => t.id === initial) ? (initial as (typeof TABS)[number]["id"]) : "all");
   const [q, setQ] = useState("");
 
   const rows = useMemo(() => {
@@ -46,7 +52,7 @@ export default function PostsPage() {
       <PageHeader
         title="Posts"
         description="Every draft, scheduled and published post."
-        actions={<Button render={<Link href="/" />}><Plus className="size-4" />New post</Button>}
+        actions={<Button render={<Link href="/create" />}><Plus className="size-4" />New post</Button>}
       />
 
       <div className="rounded-xl border bg-white/80 shadow-sm backdrop-blur">
