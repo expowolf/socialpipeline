@@ -14,31 +14,70 @@ export interface UploadingItem extends Partial<MediaItem> {
   status: "uploading" | "done" | "error";
 }
 
+const EXT_TYPES: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic", heif: "image/heif",
+  mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm",
+};
+
+/** The file's MIME type; some systems (often HEIC/MOV) report none, so fall back to the extension. */
+export function mimeOf(file: File) {
+  return file.type || EXT_TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""] || "";
+}
+
+/** Video length + size, or photo size, read locally before uploading (for pre-flight checks). */
+function readMeta(file: File, kind: "image" | "video", src: string): Promise<{ duration?: number; width?: number; height?: number }> {
+  return new Promise((resolve) => {
+    const done = (m: { duration?: number; width?: number; height?: number }) => resolve(m);
+    if (kind === "video") {
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.onloadedmetadata = () => done({ duration: isFinite(v.duration) ? v.duration : undefined, width: v.videoWidth || undefined, height: v.videoHeight || undefined });
+      v.onerror = () => done({});
+      v.src = src;
+    } else {
+      const img = new Image();
+      img.onload = () => done({ width: img.naturalWidth, height: img.naturalHeight });
+      img.onerror = () => done({});
+      img.src = src;
+    }
+    setTimeout(() => done({}), 8000);
+  });
+}
+
 // Ask the server where to put the file, then send it there with progress.
-async function uploadFile(file: File, onProgress: (pct: number) => void): Promise<string> {
+async function uploadFile(file: File, type: string, onProgress: (pct: number) => void): Promise<string> {
   const res = await fetch("/api/uploads", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: file.name, type: file.type, size: file.size }),
+    body: JSON.stringify({ name: file.name, type, size: file.size }),
   });
-  const target = await res.json();
+  const target = await res.json().catch(() => ({ error: `Upload setup failed (${res.status})` }));
   if (!res.ok) throw new Error(target.error);
 
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", target.uploadUrl);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
-    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.onload = () => {
+      if (xhr.status < 300) return resolve();
+      let msg = `Upload failed (${xhr.status})`;
+      try { const b = JSON.parse(xhr.responseText); msg += `: ${b.message ?? b.error ?? xhr.responseText}`; } catch { if (xhr.responseText) msg += `: ${xhr.responseText.slice(0, 160)}`; }
+      reject(new Error(msg));
+    };
+    xhr.onerror = () => reject(new Error("Network error during upload (check your connection, or CORS on the storage host)"));
     if (target.mode === "supabase") {
-      // Same request shape supabase-js uses for signed uploads.
+      // Same request supabase-js's uploadToSignedUrl sends.
       const form = new FormData();
       form.append("cacheControl", "3600");
       form.append("", file);
       xhr.setRequestHeader("x-upsert", "false");
+      if (target.apiKey) {
+        xhr.setRequestHeader("apikey", target.apiKey);
+        xhr.setRequestHeader("Authorization", `Bearer ${target.apiKey}`);
+      }
       xhr.send(form);
     } else {
-      xhr.setRequestHeader("Content-Type", file.type);
+      xhr.setRequestHeader("Content-Type", type);
       xhr.send(file);
     }
   });
@@ -60,17 +99,17 @@ export function MediaDropzone({
 
   function addFiles(files: FileList | null) {
     for (const file of Array.from(files ?? [])) {
-      const kind = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
+      const type = mimeOf(file);
+      const kind = type.startsWith("video/") ? "video" : type.startsWith("image/") ? "image" : null;
       if (!kind) {
         toast.error(`${file.name}: only photos and videos`);
         continue;
       }
       const key = crypto.randomUUID();
-      setItems((all) => [
-        ...all,
-        { key, kind, name: file.name, size: file.size, type: file.type, preview: URL.createObjectURL(file), progress: 0, status: "uploading" },
-      ]);
-      uploadFile(file, (progress) => patch(key, { progress }))
+      const preview = URL.createObjectURL(file);
+      setItems((all) => [...all, { key, kind, name: file.name, size: file.size, type, preview, progress: 0, status: "uploading" }]);
+      readMeta(file, kind, preview).then((meta) => patch(key, meta));
+      uploadFile(file, type, (progress) => patch(key, { progress }))
         .then((url) => patch(key, { url, status: "done", progress: 100 }))
         .catch((e) => {
           patch(key, { status: "error" });
@@ -97,11 +136,11 @@ export function MediaDropzone({
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
         className={cn(
           "flex w-full flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors",
-          dragging ? "border-[#6e5fa8] bg-white/80" : "border-[#6e5fa8]/25 bg-white/45 hover:border-[#6e5fa8]/45 hover:bg-white/65"
+          dragging ? "border-[#4e5166] bg-white/80" : "border-[#4e5166]/25 bg-white/45 hover:border-[#4e5166]/45 hover:bg-white/65"
         )}
       >
         <span className="grid size-12 place-items-center rounded-2xl bg-white shadow-sm">
-          <ImagePlus className="size-6 text-[#6e5fa8]" />
+          <ImagePlus className="size-6 text-[#4e5166]" />
         </span>
         <span className="font-medium">Drop photos or a video here</span>
         <span className="text-sm text-muted-foreground">or click to browse your computer</span>

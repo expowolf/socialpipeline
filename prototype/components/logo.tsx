@@ -5,8 +5,8 @@
 // Script lettering: Sacramento (monoline cursive). Caps: Antonio Thin.
 import { cn } from "@/lib/utils";
 
-const INK = "#2e2a3d";
-const VIOLET = "#6e5fa8";
+const INK = "#2f3140";
+const VIOLET = "#7c90a0";
 const script = { fontFamily: "var(--font-logo-script)" } as const;
 const caps = { fontFamily: "var(--font-logo-caps)" } as const;
 
@@ -96,8 +96,8 @@ export function LogoIntegrated({ size = 150, className }: { size?: number; class
 /** Small app icon (sidebar, phone top bar): the monogram in a soft hazy square. */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-lg border border-[#d9d3e6] shadow-sm", className)}
-      style={{ width: size, height: size, background: "linear-gradient(135deg, #eeeaf7 0%, #f6e3ea 55%, #e3ecf6 100%)" }}>
+    <span className={cn("grid shrink-0 place-items-center rounded-lg border border-[#d6d3cc] shadow-sm", className)}
+      style={{ width: size, height: size, background: "linear-gradient(135deg, #ecebe6 0%, #efe9e3 55%, #e6ebef 100%)" }}>
       <Monogram height={size * 0.82} stroke={size < 40 ? 4 : 3} />
     </span>
   );

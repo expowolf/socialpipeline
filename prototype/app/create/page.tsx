@@ -10,7 +10,7 @@ import { MediaDropzone, type UploadingItem } from "@/components/composer/media-d
 import { PlatformChecklist } from "@/components/composer/platform-checklist";
 import { CaptionEditor } from "@/components/composer/caption-editor";
 import { SchedulePicker, scheduleToDate, type Schedule } from "@/components/composer/schedule-picker";
-import { platformById, validate, type Draft, type MediaItem } from "@/lib/platforms";
+import { fmtDur, platformById, validate, type Draft, type MediaItem } from "@/lib/platforms";
 import type { Post } from "@/lib/store";
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -19,8 +19,8 @@ function TileHead({ title, hint, right }: { title: string; hint?: string; right?
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div>
-        <div className="text-lg font-semibold tracking-tight text-[#2e2a3d]">{title}</div>
-        {hint && <div className="text-xs text-[#6b6680]">{hint}</div>}
+        <div className="text-lg font-semibold tracking-tight text-[#2f3140]">{title}</div>
+        {hint && <div className="text-xs text-[#646268]">{hint}</div>}
       </div>
       {right}
     </div>
@@ -28,7 +28,7 @@ function TileHead({ title, hint, right }: { title: string; hint?: string; right?
 }
 
 function Count({ icon: Icon, n }: { icon: typeof Images; n: number }) {
-  return <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#5d4f94]"><Icon className="size-3.5" />{n}</span>;
+  return <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#3f4152]"><Icon className="size-3.5" />{n}</span>;
 }
 
 function defaultSchedule(): Schedule {
@@ -74,7 +74,7 @@ function Composer() {
   const draft: Draft = useMemo(
     () => ({
       ...text,
-      media: uploads.map(({ url, kind, name, size, type }) => ({ url: url ?? "", kind, name, size: size ?? 0, type: type ?? "" }) as MediaItem),
+      media: uploads.map(({ url, kind, name, size, type, duration, width, height }) => ({ url: url ?? "", kind, name, size: size ?? 0, type: type ?? "", duration, width, height }) as MediaItem),
     }),
     [text, uploads]
   );
@@ -157,8 +157,8 @@ function Composer() {
           <SchedulePicker value={schedule} onChange={setSchedule} />
           <div className="mt-4 rounded-2xl border border-white/80 bg-white/60 p-3 text-[13px]">
             <Cap className="mb-1.5">Summary</Cap>
-            <p className="text-[#3e3852]">
-              {uploads.length ? `${uploads.length} file${uploads.length > 1 ? "s" : ""}` : "Text only"} to{" "}
+            <p className="text-[#3f4152]">
+              {(() => { const v = uploads.find((u) => u.kind === "video"); return v?.duration ? `A ${fmtDur(v.duration)}${v.width ? ` ${v.width}×${v.height}` : ""} video` : uploads.length ? `${uploads.length} file${uploads.length > 1 ? "s" : ""}` : "Text only"; })()} to{" "}
               <span className="font-semibold">{selected.length} platform{selected.length === 1 ? "" : "s"}</span>
               {when ? <>, on <span className="font-semibold">{when.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></> : ", right away"}.
             </p>
@@ -167,7 +167,7 @@ function Composer() {
             {busy === "submit" ? <Loader2 className="size-4 animate-spin" /> : schedule.mode === "now" ? <Send className="size-4" /> : <CalendarClock className="size-4" />}
             {schedule.mode === "now" ? "Post now" : editId ? "Update schedule" : "Schedule post"}
           </Button>
-          {blocker && <p className="mt-2 text-center text-xs text-[#6b6680]">{blocker}</p>}
+          {blocker && <p className="mt-2 text-center text-xs text-[#646268]">{blocker}</p>}
         </Tile>
         </div>
       </div>

@@ -49,37 +49,37 @@
 
 :root {
     --background: #ffffff;
-    --foreground: #2e2a3d;
+    --foreground: #2f3140;
     --card: #ffffff;
-    --card-foreground: #2e2a3d;
+    --card-foreground: #2f3140;
     --popover: #ffffff;
-    --popover-foreground: #2e2a3d;
-    --primary: #6e5fa8;
+    --popover-foreground: #2f3140;
+    --primary: #4e5166;
     --primary-foreground: #ffffff;
-    --secondary: #f1eef7;
-    --secondary-foreground: #3e3852;
-    --muted: #f3f1f7;
-    --muted-foreground: #6b6680;
-    --accent: #eeeaf7;
-    --accent-foreground: #5d4f94;
+    --secondary: #efeeea;
+    --secondary-foreground: #3f4152;
+    --muted: #f1f0ec;
+    --muted-foreground: #646268;
+    --accent: #e8ecef;
+    --accent-foreground: #3f4152;
     --destructive: #a33b3b;
-    --border: #e7e3ef;
-    --input: #d9d3e6;
-    --ring: #a79bd6;
-    --chart-1: #6e5fa8;
-    --chart-2: #d48aa8;
-    --chart-3: #7fa6cf;
-    --chart-4: #e5a882;
-    --chart-5: #7fb595;
+    --border: #e4e2dc;
+    --input: #d6d3cc;
+    --ring: #7c90a0;
+    --chart-1: #4e5166;
+    --chart-2: #b5aa9d;
+    --chart-3: #7c90a0;
+    --chart-4: #b9b7a7;
+    --chart-5: #747274;
     --radius: 0.5rem;
-    --sidebar: #fbfaff;
-    --sidebar-foreground: #3e3852;
-    --sidebar-primary: #6e5fa8;
+    --sidebar: #fbfaf8;
+    --sidebar-foreground: #3f4152;
+    --sidebar-primary: #4e5166;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eeeaf7;
-    --sidebar-accent-foreground: #2e2a3d;
-    --sidebar-border: #e7e3ef;
-    --sidebar-ring: #a79bd6;
+    --sidebar-accent: #ecebe6;
+    --sidebar-accent-foreground: #2f3140;
+    --sidebar-border: #e4e2dc;
+    --sidebar-ring: #7c90a0;
 }
 
 .dark {
@@ -129,18 +129,18 @@
 }
 
 /* ---------- Hazy theme ---------- */
-/* Re-tint the neutral "slate" scale toward plum so every gray in the app reads hazy. */
+/* Neutral scale re-tinted to the palette's warm grays (#747274 family). */
 @theme {
-  --color-slate-50: #f8f7fb;
-  --color-slate-100: #f1eef7;
-  --color-slate-200: #e5e1ee;
-  --color-slate-300: #d3cde0;
-  --color-slate-400: #a39cb6;
-  --color-slate-500: #7b7590;
-  --color-slate-600: #5e5873;
-  --color-slate-700: #474159;
-  --color-slate-800: #353045;
-  --color-slate-900: #2e2a3d;
+  --color-slate-50: #f9f8f6;
+  --color-slate-100: #f1f0ec;
+  --color-slate-200: #e4e2dc;
+  --color-slate-300: #d6d3cc;
+  --color-slate-400: #a3a1a5;
+  --color-slate-500: #747274;
+  --color-slate-600: #5c5b60;
+  --color-slate-700: #47475a;
+  --color-slate-800: #3a3b4a;
+  --color-slate-900: #2f3140;
   /* Script: The Heritage Legacy if its file is added, else Sacramento. */
   --font-logo-script: "The Heritage Legacy", var(--font-sacramento), cursive;
   --font-logo-caps: var(--font-antonio), "Arial Narrow", sans-serif;
@@ -156,16 +156,15 @@
 
 html { font-size: 14px; }
 
-/* Soft haze: blurred lavender, rose, mist-blue and peach glows behind the app. */
+/* Palette: #4E5166 #7C90A0 #B5AA9D #B9B7A7 #747274 (coolors.co). Soft glows behind the app. */
 body {
   background:
-    radial-gradient(40rem 30rem at 0% 0%, rgb(205 193 235 / 0.45), transparent 70%),
-    radial-gradient(36rem 28rem at 100% 10%, rgb(240 205 220 / 0.40), transparent 70%),
-    radial-gradient(40rem 32rem at 80% 100%, rgb(196 216 236 / 0.40), transparent 70%),
-    radial-gradient(30rem 24rem at 10% 90%, rgb(246 216 198 / 0.35), transparent 70%),
-    #f6f4f9;
+    radial-gradient(40rem 30rem at 0% 0%, rgb(124 144 160 / 0.22), transparent 70%),
+    radial-gradient(36rem 28rem at 100% 10%, rgb(181 170 157 / 0.28), transparent 70%),
+    radial-gradient(40rem 32rem at 80% 100%, rgb(185 183 167 / 0.30), transparent 70%),
+    #f4f3ef;
   background-attachment: fixed;
 }
 
 /* Cards float a little on the haze. */
-[data-slot="card"] { box-shadow: 0 1px 2px rgb(46 42 61 / 0.04), 0 8px 24px -12px rgb(110 95 168 / 0.18); }
+[data-slot="card"] { box-shadow: 0 1px 2px rgb(47 49 64 / 0.05), 0 8px 24px -12px rgb(78 81 102 / 0.16); }

@@ -21,11 +21,11 @@ import type { Post } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { id: "all", label: "All posts", bg: GRAD.lavender, tick: "#6e5fa8", match: (p: Post) => p.status !== "cancelled" },
-  { id: "draft", label: "Drafts", bg: GRAD.peach, tick: "#e5a882", match: (p: Post) => p.status === "draft" },
-  { id: "scheduled", label: "Scheduled", bg: GRAD.mist, tick: "#7fa6cf", match: (p: Post) => p.status === "scheduled" || p.status === "publishing" },
-  { id: "published", label: "Published", bg: GRAD.sage, tick: "#7fb595", match: (p: Post) => p.status === "published" },
-  { id: "failed", label: "Needs attention", bg: GRAD.rose, tick: "#d48aa8", match: (p: Post) => p.status === "failed" || p.status === "partial" },
+  { id: "all", label: "All posts", bg: GRAD.lavender, tick: "#4e5166", match: (p: Post) => p.status !== "cancelled" },
+  { id: "draft", label: "Drafts", bg: GRAD.peach, tick: "#b5aa9d", match: (p: Post) => p.status === "draft" },
+  { id: "scheduled", label: "Scheduled", bg: GRAD.mist, tick: "#7c90a0", match: (p: Post) => p.status === "scheduled" || p.status === "publishing" },
+  { id: "published", label: "Published", bg: GRAD.sage, tick: "#8e9b86", match: (p: Post) => p.status === "published" },
+  { id: "failed", label: "Needs attention", bg: GRAD.rose, tick: "#b5aa9d", match: (p: Post) => p.status === "failed" || p.status === "partial" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -71,23 +71,26 @@ function PostCard({ p, onChange }: { p: Post; onChange: () => void }) {
         ) : (
           // Text-only post: the caption is the preview.
           <div className="flex aspect-[4/3] w-full items-center rounded-[16px] border border-white/80 p-5 pt-9" style={{ background: GRAD.lavender }}>
-            <p className="line-clamp-4 text-lg leading-snug font-light tracking-tight text-[#3e3852]">“{p.draft.caption || "Empty post"}”</p>
+            <p className="line-clamp-4 text-lg leading-snug font-light tracking-tight text-[#3f4152]">“{p.draft.caption || "Empty post"}”</p>
           </div>
         )}
         <div className="absolute left-2 top-2"><StatusPill p={p} /></div>
       </div>
       <div className="flex-1 px-1">
-        <p className="line-clamp-2 text-sm font-medium text-[#2e2a3d]">{p.draft.caption || <em className="text-muted-foreground">No caption</em>}</p>
-        <p className="mt-1 font-mono text-[11px] text-[#6b6680]">
+        <p className="line-clamp-2 text-sm font-medium text-[#2f3140]">{p.draft.caption || <em className="text-muted-foreground">No caption</em>}</p>
+        <p className="mt-1 font-mono text-[11px] text-[#646268]">
           {when(p)}{postTime(p) !== null && p.status === "scheduled" && ` · ${timeAgo(postTime(p)!)}`}
         </p>
         {failed.length > 0 && (
-          <p className="mt-1 line-clamp-1 text-xs text-destructive">
-            {failed.map((r) => `${platformById(r.platform)?.name}: ${r.error}`).join(" · ")}
-          </p>
+          <div className="mt-1.5 space-y-1">
+            <p className="line-clamp-2 text-xs text-destructive">{failed.map((r) => `${platformById(r.platform)?.name}: ${r.error}`).join(" · ")}</p>
+            {failed.some((r) => /connect|expired|reauth|token|unauthori/i.test(r.error ?? "")) && (
+              <Link href="/connections" className="inline-flex text-xs font-semibold text-[#4e5166] underline underline-offset-2">Reconnect account →</Link>
+            )}
+          </div>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-[#2e2a3d]/8 px-1 pt-2.5">
+      <div className="flex items-center justify-between gap-2 border-t border-[#2f3140]/8 px-1 pt-2.5">
         <PlatformRow p={p} />
         <PostActions post={p} onChange={onChange} />
       </div>
@@ -135,7 +138,7 @@ function PostsView() {
           return (
             <button key={t.id} type="button" aria-pressed={on} onClick={() => setTab(t.id)}
               className={cn(tileClass, "min-h-[132px] text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-primary",
-                i === 0 && "col-span-2 md:col-span-1", on && "ring-2 ring-[#6e5fa8]/60")}
+                i === 0 && "col-span-2 md:col-span-1", on && "ring-2 ring-[#4e5166]/60")}
               style={{ background: t.bg }}>
               <div className="relative flex h-full flex-col">
                 <Cap>{t.label}</Cap>
@@ -151,17 +154,17 @@ function PostsView() {
 
       {/* Toolbar */}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <div className="text-sm text-[#6b6680]">
-          <span className="font-semibold text-[#2e2a3d]">{rows.length}</span> {TABS.find((t) => t.id === tab)!.label.toLowerCase()}
+        <div className="text-sm text-[#646268]">
+          <span className="font-semibold text-[#2f3140]">{rows.length}</span> {TABS.find((t) => t.id === tab)!.label.toLowerCase()}
         </div>
         <div className="relative ml-auto w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#a39cb6]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#a3a1a5]" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search captions" className="h-9 rounded-full border-white/80 bg-white/70 pl-9 backdrop-blur" />
         </div>
         <div className="flex rounded-full border border-white/80 bg-white/60 p-0.5 backdrop-blur" role="group" aria-label="View">
           {([["grid", LayoutGrid], ["list", List]] as const).map(([v, Icon]) => (
             <button key={v} type="button" aria-pressed={view === v} aria-label={`${v} view`} onClick={() => chooseView(v)}
-              className={cn("grid size-8 place-items-center rounded-full text-[#6b6680] transition-colors", view === v && "bg-white text-[#2e2a3d] shadow-sm")}>
+              className={cn("grid size-8 place-items-center rounded-full text-[#646268] transition-colors", view === v && "bg-white text-[#2f3140] shadow-sm")}>
               <Icon className="size-4" />
             </button>
           ))}
@@ -179,13 +182,13 @@ function PostsView() {
 
         {posts && rows.length > 0 && view === "list" && (
           <div className={cn(tileClass, "p-0")} style={{ background: GRAD.glass }}>
-            <ul className="divide-y divide-[#2e2a3d]/8">
+            <ul className="divide-y divide-[#2f3140]/8">
               {rows.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap">
                   <PostThumb post={p} className="size-12 rounded-xl" />
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-sm font-medium">{p.draft.caption || "No caption"}</p>
-                    <p className="font-mono text-[11px] text-[#6b6680]">{when(p)}</p>
+                    <p className="font-mono text-[11px] text-[#646268]">{when(p)}</p>
                   </div>
                   <PlatformRow p={p} size="size-5" />
                   <div className="w-28"><StatusPill p={p} /></div>
@@ -197,7 +200,7 @@ function PostsView() {
         )}
 
         {posts && !rows.length && (
-          <div className={cn(tileClass, "flex flex-col items-center gap-3 py-12 text-center text-sm text-[#6b6680]")} style={{ background: GRAD.glass }}>
+          <div className={cn(tileClass, "flex flex-col items-center gap-3 py-12 text-center text-sm text-[#646268]")} style={{ background: GRAD.glass }}>
             {!q && <LogoStacked size={84} className="opacity-80" />}
             {q ? "No posts match your search." : "Nothing here yet."}
             {!q && <Button render={<Link href="/create" />}><Plus />Create a post</Button>}

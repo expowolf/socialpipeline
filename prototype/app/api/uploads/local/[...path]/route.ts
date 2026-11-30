@@ -3,9 +3,10 @@ import { promises as fs } from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import { localPath } from "@/lib/media";
+import { env, supabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
-const enabled = () => !process.env.SUPABASE_URL;
+const enabled = () => !supabaseConfigured() && !env.onVercel;
 
 const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",

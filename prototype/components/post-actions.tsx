@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { Ban, Copy, Pencil, Trash2 } from "lucide-react";
+import { Ban, Copy, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { Post } from "@/lib/store";
@@ -8,6 +9,21 @@ import type { Post } from "@/lib/store";
 /** Edit / Duplicate / Cancel / Delete, depending on the post's status. */
 export function PostActions({ post, onChange }: { post: Post; onChange: () => void }) {
   const editable = post.status === "draft" || post.status === "scheduled";
+  const retryable = post.status === "failed" || post.status === "partial";
+  const [retrying, setRetrying] = useState(false);
+
+  async function retry() {
+    setRetrying(true);
+    const r = await fetch(`/api/posts/retry?id=${post.id}`, { method: "POST" });
+    const body = await r.json();
+    setRetrying(false);
+    if (!r.ok) return toast.error(body.error);
+    const still = body.results.filter((x: { ok: boolean }) => !x.ok).length;
+    if (still) toast.error(`${still} platform${still > 1 ? "s" : ""} still failing. Check the reason on the card.`);
+    else toast.success("All platforms went through");
+    window.dispatchEvent(new Event("posts-changed"));
+    onChange();
+  }
 
   async function remove() {
     const verb = post.status === "draft" ? "Delete this draft" : "Cancel this scheduled post";
@@ -21,6 +37,11 @@ export function PostActions({ post, onChange }: { post: Post; onChange: () => vo
 
   return (
     <div className="flex items-center justify-end gap-0.5">
+      {retryable && (
+        <Button variant="ghost" size="icon" className="size-8 text-[#4e5166]" title="Retry failed platforms" onClick={retry} disabled={retrying}>
+          {retrying ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
+        </Button>
+      )}
       {editable && (
         <Button variant="ghost" size="icon" className="size-8" title="Edit" render={<Link href={`/create?edit=${post.id}`} />}>
           <Pencil className="size-4" />

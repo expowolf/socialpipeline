@@ -2,6 +2,22 @@
 
 Write a post once, see right away whether each platform will accept it, then post to all of them in one click.
 
+## Go live (Vercel), step by step
+1. **Supabase:** in the SQL Editor, run all of `supabase/schema.sql`. It creates the tables and the public `media` bucket, and it's safe to re-run.
+2. **Vercel → Settings → Environment Variables:** add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `UPLOAD_POST_API_KEY`. Optional: `ALERT_WEBHOOK_URL`, `ANTHROPIC_API_KEY` and `CRON_SECRET`. See `.env.example`. Then redeploy.
+3. **Open `/setup` on your live site.** It tests storage with a real upload, the database, your Upload-Post key and your accounts, and tells you how to fix anything that fails.
+4. **Open `/connections`** and click **Connect** on each social. You log in on each platform's own page (hosted by Upload-Post).
+5. **Scheduling with every tab closed:** at cron-job.org, call `https://YOUR-SITE/api/cron` every minute, with the header `Authorization: Bearer <CRON_SECRET>`.
+
+## How a post gets published
+- **Pre-flight checks:** each video's length, file size and shape are read in the browser and checked against each platform's limits (from Upload-Post's video requirements). Hard limits block the post; softer issues show as warnings, like "Over 3 min: posts as a normal video, not a Short".
+- **Zero-Drop checks:** right before sending, the app checks every account the post needs. A disconnected or expired login fails immediately with a "Reconnect X" message and an alert, instead of failing silently.
+  - An hourly health check warns you about any upcoming post (next 48 h) whose account needs reconnecting, before that post fails.
+- **Correct captions:** one batched Upload-Post request per post. Each platform gets its own caption (`<platform>_title`); YouTube gets a title of up to 100 characters plus the full description; Pinterest gets a pin title and description, posted to your first public board. An `Idempotency-Key` header prevents duplicates.
+- **AI captions:** "Adapt caption for each platform" rewrites the caption to suit each platform's style and character limit, using Claude with structured output. You can edit every result.
+- **One-tap retry:** re-sends only the platforms that failed. Expired logins link straight to Connections.
+- **Alerts:** a Discord or Slack webhook, or Telegram, for failures and expiring logins.
+
 ## What works
 - **Brand:** all 5 logos from `docs/logo-sketch.jpg`, on the `/brand` page and in `components/logo.tsx`:
   1. the boxed monogram with the name underneath
@@ -11,7 +27,8 @@ Write a post once, see right away whether each platform will accept it, then pos
   5. S-ocial / P-ipeline without a box
 
   The SP monogram is a hand-drawn vector (no font has an S that loops into a P). The lettering is matched to the pencil: Sacramento for the cursive and Antonio Thin for the capitals. If `public/fonts/TheHeritageLegacy.woff2` is added, the cursive switches to it.
-- **Hazy palette:** dusk violet `#6E5FA8` as the main color, ink-plum text `#2E2A3D`, a mist background with soft lavender, rose, blue and peach glows, frosted sidebar and cards, and plum-tinted grays. All text and status labels meet WCAG AA contrast (at least 4.5:1).
+- **Palette:** #4E5166 #7C90A0 #B5AA9D #B9B7A7 #747274 (coolors.co). (Earlier hazy palette replaced.)
+- **Old hazy palette (replaced):** dusk violet `#6E5FA8` as the main color, ink-plum text `#2E2A3D`, a mist background with soft lavender, rose, blue and peach glows, frosted sidebar and cards, and plum-tinted grays. All text and status labels meet WCAG AA contrast (at least 4.5:1).
 - **App frame:** a shadcn sidebar adapted from the App1 dashboard. It collapses to icons (or a slide-out sheet on phones), shows a draft count, and its header has breadcrumbs, search, and a bell that lights up when posts fail.
 - **Overview (`/`):** App1-style stat cards (Scheduled, Published this month, Delivery success, Drafts), a planned-vs-published chart over 8 weeks, Up next with weekly-goal progress, and Recent activity.
 - **Insights (`/insights`):** a bento grid adapted from the Finance Bento component (by vasnev.art) and rebuilt in typed React with posting data:
@@ -67,7 +84,8 @@ Never use your main Bluesky password here.
 3. Logins, so other creators can connect their own accounts.
 
 ## Known issues
-- The Upload-Post adapter was tested against a mock server that copies its documented request and response format, not with a real key yet.
+- Upload-Post publishing, connections, retry, alerts and health checks were tested against a mock server that copies Upload-Post's documented requests and responses. They haven't been run with a real key yet.
+- AI captions haven't been run against the live API, since it needs your ANTHROPIC_API_KEY.
 - If Upload-Post takes over 59 seconds (large videos), it finishes in the background. The post is then marked sent, with a `pending` request id, and its final status isn't checked yet.
 - The Supabase upload path hasn't been tested against a real project yet. The local path has been tested in a browser.
 - Supabase's free plan caps files at 50 MB (`MAX_UPLOAD_MB`). Long 4K videos will need Pro or compression.

@@ -4,6 +4,7 @@ import { AtpAgent, RichText } from "@atproto/api";
 import { loadMedia } from "./media";
 import type { MediaItem } from "./platforms";
 import { publishViaUploadPost, uploadPostConfigured } from "./uploadpost";
+import { env } from "./env";
 
 export interface PublishResult {
   platform: string;
@@ -52,7 +53,7 @@ const simulated: Adapter = async () => {
   return { ok: true, simulated: true };
 };
 
-const blueskyDirect = () => !!(process.env.BLUESKY_HANDLE && process.env.BLUESKY_APP_PASSWORD);
+const blueskyDirect = () => !!(process.env.BLUESKY_HANDLE && process.env.BLUESKY_APP_PASSWORD) && !env.uploadPostKey;
 
 /** How each platform will be published right now. */
 export function routeFor(platform: string): "direct" | "uploadpost" | "simulated" {
@@ -76,12 +77,13 @@ async function run(platform: string, adapter: Adapter, o: Outgoing): Promise<Pub
 export async function publishAll(
   items: { platform: string; caption: string }[],
   media: MediaItem[],
+  mainCaption: string,
   idempotencyKey: string
 ): Promise<PublishResult[]> {
   const viaUP = items.filter((i) => routeFor(i.platform) === "uploadpost");
   const rest = items.filter((i) => !viaUP.includes(i));
   const [batched, singles] = await Promise.all([
-    viaUP.length ? publishViaUploadPost(viaUP, media, idempotencyKey) : Promise.resolve([]),
+    viaUP.length ? publishViaUploadPost(viaUP, media, mainCaption, idempotencyKey) : Promise.resolve([]),
     Promise.all(rest.map((i) => run(i.platform, routeFor(i.platform) === "direct" ? bluesky : simulated, { caption: i.caption, media }))),
   ]);
   // Keep the caller's platform order.

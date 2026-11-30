@@ -27,3 +27,11 @@ on conflict (id) do nothing;
 alter table public.posts drop constraint if exists posts_status_check;
 alter table public.posts add constraint posts_status_check
   check (status in ('draft','scheduled','publishing','published','partial','failed','cancelled'));
+
+-- Small key/value table for app settings (alert de-duplication, health checks).
+create table if not exists public.app_meta (
+  key        text primary key,
+  value      jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_meta enable row level security;

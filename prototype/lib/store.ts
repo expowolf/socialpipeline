@@ -4,6 +4,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { createClient } from "@supabase/supabase-js";
+import { env, storageProblem, supabaseConfigured } from "./env";
 import type { PublishResult } from "./adapters";
 import type { Draft } from "./platforms";
 
@@ -32,6 +33,9 @@ export interface Store {
   finish(id: string, status: PostStatus, results: PublishResult[]): Promise<void>;
   /** Returns false if the post wasn't scheduled (already sent or missing). */
   cancel(id: string): Promise<boolean>;
+  /** Small key/value settings (alert de-duplication, last health check). */
+  getMeta<T = unknown>(key: string): Promise<T | null>;
+  setMeta(key: string, value: unknown): Promise<void>;
 }
 
 // ---------- Supabase ----------
@@ -91,6 +95,13 @@ function supabaseStore(url: string, key: string): Store {
     async finish(id, status, results) {
       check(await db.from("posts").update({ status, results }).eq("id", id));
     },
+    async getMeta(key) {
+      const rows = check(await db.from("app_meta").select("value").eq("key", key).limit(1));
+      return ((rows as { value: unknown }[])[0]?.value ?? null) as never;
+    },
+    async setMeta(key, value) {
+      check(await db.from("app_meta").upsert({ key, value, updated_at: new Date().toISOString() }));
+    },
     async cancel(id) {
       const rows = check(await db.from("posts").update({ status: "cancelled" })
         .eq("id", id).eq("status", "scheduled").select("id"));
@@ -102,6 +113,7 @@ function supabaseStore(url: string, key: string): Store {
 // ---------- Local JSON file (dev only) ----------
 function fileStore(): Store {
   const FILE = path.join(process.cwd(), "data", "posts.json");
+  const META = path.join(process.cwd(), "data", "meta.json");
   const read = async (): Promise<Post[]> => {
     try { return JSON.parse(await fs.readFile(FILE, "utf8")); }
     catch (e: any) { if (e?.code === "ENOENT") return []; throw e; }
@@ -143,6 +155,16 @@ function fileStore(): Store {
       if (p) Object.assign(p, { status, results });
       await write(all);
     },
+    async getMeta(key) {
+      try { return (JSON.parse(await fs.readFile(META, "utf8"))[key] ?? null) as never; } catch { return null; }
+    },
+    async setMeta(key, value) {
+      let all: Record<string, unknown> = {};
+      try { all = JSON.parse(await fs.readFile(META, "utf8")); } catch {}
+      all[key] = value;
+      await fs.mkdir(path.dirname(META), { recursive: true });
+      await fs.writeFile(META, JSON.stringify(all, null, 2));
+    },
     async cancel(id) {
       const all = await read();
       const p = all.find((x) => x.id === id);
@@ -154,6 +176,13 @@ function fileStore(): Store {
   };
 }
 
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-export const store: Store =
-  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY ? supabaseStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) : fileStore();
+/** A store that fails every call with a clear setup message (e.g. on Vercel without Supabase). */
+function brokenStore(message: string): Store {
+  const fail = async (): Promise<never> => { throw new Error(message); };
+  return { list: fail, get: fail, update: fail, removeDraft: fail, insert: fail, claimDue: fail, finish: fail, cancel: fail, getMeta: fail, setMeta: fail };
+}
+
+const problem = storageProblem();
+export const store: Store = supabaseConfigured()
+  ? supabaseStore(env.supabaseUrl, env.supabaseServiceKey)
+  : problem ? brokenStore(problem) : fileStore();

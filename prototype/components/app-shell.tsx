@@ -16,7 +16,7 @@ function FailureBell() {
   return (
     <Button variant="ghost" size="icon" aria-label={`Notifications${failed ? `: ${failed} failed posts` : ""}`} className="relative" render={<Link href="/posts?tab=failed" />}>
       <Bell />
-      {failed > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#d48aa8] ring-2 ring-background" />}
+      {failed > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#b5aa9d] ring-2 ring-background" />}
     </Button>
   );
 }

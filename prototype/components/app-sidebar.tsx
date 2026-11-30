@@ -2,7 +2,7 @@
 // App navigation, adapted from the App1 dashboard sidebar for SocialPipeline.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarDays, FlaskConical, LayoutDashboard, LayoutList, Palette, PenSquare, Zap } from "lucide-react";
+import { BarChart3, CalendarDays, FlaskConical, LayoutDashboard, LayoutList, Link2, Palette, PenSquare, Settings2, Zap } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarRail,
@@ -18,7 +18,11 @@ export const NAV = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/insights", label: "Insights", icon: BarChart3 },
 ];
-export const NAV_SETTINGS = [{ href: "/brand", label: "Brand", icon: Palette }];
+export const NAV_SETTINGS = [
+  { href: "/connections", label: "Connections", icon: Link2 },
+  { href: "/setup", label: "Setup", icon: Settings2 },
+  { href: "/brand", label: "Brand", icon: Palette },
+];
 
 export const isActivePath = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -30,7 +34,7 @@ function ModeCard() {
     <div className="rounded-lg border bg-white/70 p-2.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
       <div className="flex items-center gap-1.5 font-medium text-foreground">
         {live ? <Zap className="size-3.5 text-primary" /> : <FlaskConical className="size-3.5" />}
-        {live ? `${live} of 9 platforms live` : "Simulation mode"}
+        {live ? `Live posting on` : "Simulation mode"}
       </div>
       <div className="mt-0.5">Storage: {cfg.storage === "supabase" ? "Supabase" : "this computer"}</div>
     </div>
