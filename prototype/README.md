@@ -3,7 +3,14 @@
 Write a post once, see right away whether each platform will accept it, then post to all of them in one click.
 
 ## What works
-- **Brand:** the SP monogram logo from `docs/logo-sketch.jpg`, in three lockups in `components/logo.tsx` (the boxed mark, the horizontal logo in the sidebar, and the stacked "S-ocial / P-ipeline" on empty screens). It's set in **The Heritage Legacy**. Put the licensed `.woff2` file in `public/fonts/` (see the README there). Until then it uses Great Vibes.
+- **Brand:** all 5 logos from `docs/logo-sketch.jpg`, on the `/brand` page and in `components/logo.tsx`:
+  1. the boxed monogram with the name underneath
+  2. the thin capitals "SOCIAL / PIPELINE"
+  3. the monogram with the name beside it
+  4. the tall box with S-ocial / P-ipeline
+  5. S-ocial / P-ipeline without a box
+
+  The SP monogram is a hand-drawn vector (no font has an S that loops into a P). The lettering is matched to the pencil: Sacramento for the cursive and Antonio Thin for the capitals. If `public/fonts/TheHeritageLegacy.woff2` is added, the cursive switches to it.
 - **Hazy palette:** dusk violet `#6E5FA8` as the main color, ink-plum text `#2E2A3D`, a mist background with soft lavender, rose, blue and peach glows, frosted sidebar and cards, and plum-tinted grays. All text and status labels meet WCAG AA contrast (at least 4.5:1).
 - **Layout (from Appsmith):** a left sidebar (a top bar on phones), dense 14px text and an Appsmith-style table. The text font is Inter.
 - **Create screen:** drag-and-drop photo or video upload with progress, a caption with optional captions per platform, a platform checklist with live checks, and Post now / Schedule. Plus **Save draft**.

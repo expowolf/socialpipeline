@@ -141,11 +141,13 @@
   --color-slate-700: #474159;
   --color-slate-800: #353045;
   --color-slate-900: #2e2a3d;
-  --font-logo: "The Heritage Legacy", var(--font-script), cursive;
+  /* Script: The Heritage Legacy if its file is added, else Sacramento. */
+  --font-logo-script: "The Heritage Legacy", var(--font-sacramento), cursive;
+  --font-logo-caps: var(--font-antonio), "Arial Narrow", sans-serif;
 }
 
 /* Drop the licensed font file at public/fonts/TheHeritageLegacy.woff2 and it is
-   used automatically; until then the logo falls back to Great Vibes. */
+   used for the script lettering; until then it uses Sacramento. */
 @font-face {
   font-family: "The Heritage Legacy";
   src: url("/fonts/TheHeritageLegacy.woff2") format("woff2");

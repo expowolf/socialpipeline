@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, LayoutList, Plus, Zap, FlaskConical } from "lucide-react";
+import { CalendarDays, LayoutList, Palette, Plus, Zap, FlaskConical } from "lucide-react";
 import { Logo, LogoMark } from "@/components/logo";
 import { useConfig } from "@/components/use-config";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ const NAV = [
   { href: "/", label: "Create", icon: Plus },
   { href: "/posts", label: "Posts", icon: LayoutList },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/brand", label: "Brand", icon: Palette },
 ];
 
 function NavLink({ href, label, icon: Icon, active }: (typeof NAV)[number] & { active: boolean }) {
