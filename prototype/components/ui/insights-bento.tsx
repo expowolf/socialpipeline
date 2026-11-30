@@ -10,48 +10,16 @@ import { PlatformBadge } from "@/components/platform-badge";
 import { WEEKLY_GOAL, postTime, summarize, timeAgo } from "@/lib/analytics";
 import type { Post } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { Big, Cap, GRAD, Ticks, Tile } from "@/components/ui/bento";
 
 const INK = "#2e2a3d";
 const SERIES = { video: "#6e5fa8", photo: "#d48aa8", text: "#7fa6cf" };
-const GRAD = {
-  lavender: "linear-gradient(160deg,#f3efff 0%,#e4dcfb 45%,#efe9ff 100%)",
-  rose: "linear-gradient(160deg,#fff1f6 0%,#f7dbe6 50%,#fbe9f0 100%)",
-  mist: "linear-gradient(160deg,#eef5fc 0%,#dce9f6 50%,#ecf3fb 100%)",
-  peach: "linear-gradient(160deg,#fff4ec 0%,#f8e0cf 50%,#fcefe5 100%)",
-  sage: "linear-gradient(160deg,#eff8f2 0%,#dcefe3 50%,#edf7f0 100%)",
-  glass: "rgba(255,255,255,.72)",
-};
+
 const PERIODS = { "4W": 4, "12W": 12, "26W": 26 } as const;
 type Period = keyof typeof PERIODS;
 
-function Tile({ bg, className, children, label }: { bg: string; className?: string; children: React.ReactNode; label: string }) {
-  return (
-    <section aria-label={label} className={cn("relative overflow-hidden rounded-[24px] border border-white/80 p-5 shadow-[0_1px_2px_rgb(46_42_61/0.04),0_12px_32px_-16px_rgb(110_95_168/0.28)] backdrop-blur", className)} style={{ background: bg }}>
-      {/* soft haze glow, like the bento's blurred core */}
-      <div aria-hidden className="pointer-events-none absolute -bottom-16 left-1/4 h-40 w-1/2 rounded-full bg-white/60 blur-3xl" />
-      <div className="relative h-full">{children}</div>
-    </section>
-  );
-}
 
-const Cap = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn("text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b6680]", className)}>{children}</div>
-);
-const Big = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn("text-[40px] leading-none font-extralight tracking-tight tabular-nums", className)}>{children}</div>
-);
 
-/** A row of tick marks, filled up to `fraction` (the bento's runway / goal ticks). */
-function Ticks({ fraction, n = 36, color = "#6e5fa8", label }: { fraction: number; n?: number; color?: string; label: string }) {
-  return (
-    <svg viewBox={`0 0 ${n * 6} 20`} className="h-5 w-full" preserveAspectRatio="none" role="img" aria-label={label}>
-      {Array.from({ length: n }, (_, i) => (
-        <line key={i} x1={i * 6 + 2} x2={i * 6 + 2} y1={i % 6 === 0 ? 1 : 7} y2={19} strokeWidth={1.8} strokeLinecap="round"
-          stroke={i / (n - 1) <= fraction && fraction > 0 ? color : "rgb(46 42 61 / .18)"} />
-      ))}
-    </svg>
-  );
-}
 
 /** Half gauge of ticks, colored by each platform's share (the bento's allocation gauge). */
 function Gauge({ parts }: { parts: { color: string; share: number }[] }) {
@@ -164,7 +132,7 @@ export function InsightsBento({ posts, className }: { posts: Post[]; className?:
       </Tile>
 
       {/* KPI: delivery success (was: portfolio return, the solid accent tile) */}
-      <Tile label="Delivery success" bg="linear-gradient(150deg,#8475c4 0%,#6e5fa8 55%,#5d4f94 100%)" className="col-span-12 min-h-[168px] text-white sm:col-span-6 xl:col-span-3">
+      <Tile label="Delivery success" bg={GRAD.violet} className="col-span-12 min-h-[168px] text-white sm:col-span-6 xl:col-span-3">
         <div className="flex items-center justify-between">
           <Cap className="text-white/75">Delivery success</Cap>
           <span className="rounded-full bg-black/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold">{s.deliveries} sends</span>

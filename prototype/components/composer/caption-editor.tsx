@@ -40,11 +40,11 @@ export function CaptionEditor({
           value={draft.caption}
           onChange={(e) => setDraft({ ...draft, caption: e.target.value })}
           placeholder="What do you want to say about this post? #hashtags @mentions"
-          className="min-h-32 resize-y text-base"
+          className="min-h-36 resize-y rounded-2xl border-[#d3cde0] bg-white/80 text-base"
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+      <div className="flex items-center justify-between rounded-2xl border border-[#e5e1ee] bg-white/60 px-3.5 py-2.5">
         <div>
           <Label htmlFor="custom">Customize per platform</Label>
           <p className="text-xs text-muted-foreground">Write a different caption for specific platforms.</p>
@@ -63,11 +63,11 @@ export function CaptionEditor({
           return (
             <div key={id} className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <PlatformBadge id={id} className="size-5" />
+                <PlatformBadge id={id} className="size-5 rounded" />
                 <span className="flex-1 text-sm font-medium">{p.name}</span>
                 <Counter text={value} max={p.maxChars} />
               </div>
-              <Textarea value={value} onChange={(e) => setOverride(id, e.target.value)} className="min-h-20" />
+              <Textarea value={value} onChange={(e) => setOverride(id, e.target.value)} className="min-h-20 rounded-2xl border-[#d3cde0] bg-white/80" />
             </div>
           );
         })}

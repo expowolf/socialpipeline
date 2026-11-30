@@ -96,12 +96,12 @@ export function MediaDropzone({
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
         className={cn(
-          "flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors",
-          dragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50 hover:bg-muted/50"
+          "flex w-full flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors",
+          dragging ? "border-[#6e5fa8] bg-white/80" : "border-[#6e5fa8]/25 bg-white/45 hover:border-[#6e5fa8]/45 hover:bg-white/65"
         )}
       >
-        <span className="grid size-12 place-items-center rounded-full bg-muted">
-          <ImagePlus className="size-6 text-muted-foreground" />
+        <span className="grid size-12 place-items-center rounded-2xl bg-white shadow-sm">
+          <ImagePlus className="size-6 text-[#6e5fa8]" />
         </span>
         <span className="font-medium">Drop photos or a video here</span>
         <span className="text-sm text-muted-foreground">or click to browse your computer</span>
@@ -118,7 +118,7 @@ export function MediaDropzone({
       {items.length > 0 && (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {items.map((i) => (
-            <div key={i.key} className="group relative aspect-square overflow-hidden rounded-lg border bg-muted">
+            <div key={i.key} className="group relative aspect-square overflow-hidden rounded-2xl border border-white/80 bg-white/60 shadow-sm">
               {i.kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={i.preview} alt={i.name} className="size-full object-cover" />

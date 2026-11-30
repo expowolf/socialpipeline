@@ -19,6 +19,8 @@ Write a post once, see right away whether each platform will accept it, then pos
   - platform-mix gauge
   - delivery success, queue runway, up next and weekly goal
   - weekday cadence, platform health and media mix
+- **Posts (`/posts`):** status tiles (All, Drafts, Scheduled, Published, Needs attention) that filter the list. Then a card grid with media previews (text-only posts show the caption) and platform logos, where a failed platform is faded with a red dot. A list view is one click away.
+- **Create post (`/create`):** bento tiles for media, caption, a 3×3 grid of platform logo tiles to toggle, and a "When" tile with a plain-English summary before you post.
 - **Platform logos:** real logos from Simple Icons (CC0). LinkedIn's "in" mark is drawn in code, because Simple Icons removed it.
 - Dashboard numbers come from your own posts. Views and likes aren't connected yet. Run `npm run seed:sample` to fill the local store with sample posts for testing; it never touches Supabase.
 - **Create screen:** drag-and-drop photo or video upload with progress, a caption with optional captions per platform, a platform checklist with live checks, and Post now / Schedule. Plus **Save draft**.
